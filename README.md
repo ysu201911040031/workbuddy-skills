@@ -11,7 +11,7 @@ Skill 是一份 `SKILL.md` 加可选脚本，宿主按需加载。
 skills/
 ├── dev/       编程开发    Qt、C++、构建、检索、文件系统
 ├── ai/        AI 与 Agent 多智能体编排、RAG、token 观测、推理模式
-├── work/      工作事务    公文、办公文档
+├── work/      文档产出    写文档、写报表、写报告，公文与各类交付物
 ├── design/    设计        UI/视觉（暂无）
 ├── life/      生活        日常事务（暂无）
 └── manage/    管理协作    团队、流程、项目治理（暂无）
@@ -43,11 +43,18 @@ skills/
 | [token-usage-ledger](skills/ai/token-usage-ledger/) | 只读真值地统计每次对话的 token | `tokens` `audit` `cost` |
 | [ultra-mode](skills/ai/ultra-mode/) | 高风险任务里把「成本」从决策函数里删掉 | `methodology` `reasoning` `high-risk` |
 
-### work · 工作事务
+### work · 文档产出
+
+写文档、写报表、写报告 —— 这类 skill 的共同点是**最终产物是给人读的文件**，
+不是一个 API、一次查询或一段代码。
 
 | Skill | 一句话 | tags |
 |---|---|---|
 | [gongwen-gbt9704](skills/work/gongwen-gbt9704/) | 按 GB/T 9704-2012 体检并修正党政机关公文 | `gongwen` `docx` `gb-t-9704` `office` |
+
+这个类别还适合放：技术方案/调研报告的结构化写作、数据报表与图表生成、
+会议纪要与周报模板、合同与标书的版式检查。判据是**有没有一份交付物文件**，
+而不是「跟工作有关」—— 后者太宽，会把什么都装进来。
 
 ### design / life / manage
 
@@ -174,6 +181,10 @@ skills/<category>/<skill-name>/SKILL.md
 
 `category` 只能是 `dev` / `ai` / `work` / `design` / `life` / `manage`。
 目录名 = skill 名 = frontmatter 的 `name`，三者必须一致。
+
+选类别的判据是**最终产出是什么**：产出一份给人读的文件（docx/xlsx/pdf/md 报告）→ `work`；
+产出代码或构建结果 → `dev`；产出 agent 的组织方式 → `ai`。
+「跟工作有关」不是判据 —— 那太宽，会把什么都装进 `work`。
 
 **2. 写 frontmatter**
 
