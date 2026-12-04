@@ -32,11 +32,21 @@ PRO_EXT = (".pro", ".pri", ".prf")
 GBK_TAIL_LO, GBK_TAIL_HI = 0x40, 0xFE
 
 
+# 默认跳过的目录：回收站/版本库/构建产物/备份。这些目录里的 .pro 不参与构建，
+# 纳入统计会制造跨文件换行不一致的假阳性（真遇到过：.Trash-0/files/*.pro 是纯 LF）。
+SKIP_DIRS = {".git", ".svn", ".hg", ".trash-0", "$recycle.bin", "node_modules"}
+
+
 def collect_files(paths):
     out = []
     for p in paths:
         if os.path.isdir(p):
-            for root, _dirs, files in os.walk(p):
+            for root, dirs, files in os.walk(p):
+                # 原地过滤，os.walk 就不会再进这些目录
+                dirs[:] = [d for d in dirs
+                           if d.lower() not in SKIP_DIRS
+                           and not d.lower().startswith("build-")
+                           and not d.lower().startswith("build_")]
                 for f in files:
                     if f.lower().endswith(PRO_EXT):
                         out.append(os.path.join(root, f))
@@ -312,6 +322,12 @@ def main():
     files = collect_files(args.paths)
     if not files:
         print("未找到 .pro / .pri 文件", file=sys.stderr)
+        print("", file=sys.stderr)
+        print("若你的符号类报错实际来自 .cpp/.h（如 Excess closing brace / Unexpected else），", file=sys.stderr)
+        print("该错误不在本脚本范围内。下一步：", file=sys.stderr)
+        print("  1) 确认该源码所属 .pro/.pri 的换行与编码是否与同工程其它文件一致", file=sys.stderr)
+        print("     （不一致的换行同样会让 IDE 把源码切错行，报出假的符号错误）", file=sys.stderr)
+        print("  2) 再按「符号看着正常但报错」的思路查括号/字符串/宏展开", file=sys.stderr)
         return 2
 
     results = []
@@ -322,8 +338,49 @@ def main():
         total_issues += len([i for i in issues if i["level"] == "warn"])
         results.append({"file": f, "issues": issues, "info": info})
 
+    # ---------- 跨文件换行一致性（本脚本最重要的检查之一） ----------
+    # 单文件检查只能发现「文件内部混用 CRLF/LF」，发现不了「整个文件是纯 LF，
+    # 而同工程其它文件是纯 CRLF」——后者正是最高频的真因，且单文件看完全干净。
+    eol_kinds = []
+    for r in results:
+        e = r["info"].get("eol") or {}
+        crlf, lf, cr = e.get("crlf", 0), e.get("lf", 0), e.get("cr", 0)
+        total = crlf + lf + cr
+        if total == 0:
+            continue
+        # 取主导换行类型（占 >80% 视为纯）
+        if crlf >= total * 0.8:
+            kind = "CRLF"
+        elif lf >= total * 0.8:
+            kind = "LF"
+        elif cr >= total * 0.8:
+            kind = "CR"
+        else:
+            kind = "MIXED"
+        eol_kinds.append((r["file"], kind, crlf, lf))
+
+    kinds = set(k for _, k, _, _ in eol_kinds if k != "MIXED")
+    cross_issue = len(kinds) > 1
+    if cross_issue:
+        # 找出少数派
+        from collections import Counter
+        cnt = Counter(k for _, k, _, _ in eol_kinds if k != "MIXED")
+        major = cnt.most_common(1)[0][0]
+        minority = [(f, k, crlf, lf) for f, k, crlf, lf in eol_kinds
+                    if k != "MIXED" and k != major]
+        total_issues += len(minority)
+
     if args.json:
-        print(json.dumps(results, ensure_ascii=False, indent=2))
+        payload = {"files": results}
+        if cross_issue:
+            payload["cross_eol"] = {
+                "level": "error",
+                "code": "EOL_CROSS_INCONSISTENT",
+                "major": major,
+                "minority": [{"file": f, "eol": k, "crlf": c, "lf": l}
+                             for f, k, c, l in minority],
+            }
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0 if total_issues == 0 else 1
 
     # 人类可读输出
@@ -349,6 +406,19 @@ def main():
             print("  %s [%s]%s %s" % (mark, it["code"], loc, it["msg"]))
             if it.get("evidence"):
                 print("        证据: %s" % it["evidence"])
+
+    # 跨文件换行不一致单独成段（这是最高频真因，不能被单文件 ✓ 淹没）
+    if cross_issue:
+        print("=" * 72)
+        print("✗ [EOL_CROSS_INCONSISTENT] 同工程内换行不一致（最高频真因）")
+        print("  多数派=%s；以下文件是少数派，单文件看完全干净，但会让解析器行号错位：" % major)
+        for f, k, c, l in minority:
+            print("    %-40s %s (CRLF=%d / 单独LF=%d)" % (f, k, c, l))
+        print("  处置：统一成 %s（通常跟随工程多数派）。只改行尾字节："
+              % (major))
+        print("    raw = open(p,'rb').read(); norm = raw.replace(b'\\r\\n', b'\\n');")
+        print("    out = norm.replace(b'\\n', b'\\r\\n'); assert out.replace(b'\\r\\n', b'\\n') == norm")
+        print("  判据：git ls-files --eol <file> 的 w/ 前缀应全部为同一类型。")
 
     print("=" * 72)
     print("共 %d 个文件，发现 %d 个问题" % (len(files), total_issues))

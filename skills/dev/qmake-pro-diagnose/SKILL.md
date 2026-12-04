@@ -2,7 +2,7 @@
 name: qmake-pro-diagnose
 tags: qt,qmake,cpp,debug
 category: dev
-description: 诊断 .pro/.pri 工程文件在 Qt Creator 里报语法错误（Extra characters after test expression、Excess closing brace、Unexpected else、子项目树不显示）而 qmake 命令行却成功的矛盾现象。当出现「IDE 报错但能编译」「qmake 成功但项目树空」「改了 .pro 后 IDE 行为异常」「同工程内换行/编码不一致」等情况时使用。也适用于排查 SUBDIRS 子项目结构、.subdir/.file 特例写法、中文注释导致的解析异常。
+description: 诊断 .pro/.pri 工程文件的符号级语法报错（Excess closing brace、Unexpected else/Unexpected 'else'、Extra characters after test expression、Unexpected token、Missing closing parenthesis、括号/引号不平衡）——尤其是「报错指的符号上下看着完全正常」「报错行号指向注释行」这类看起来莫名其妙的符号错误。判据是错误形态（符号类报错 + 肉眼核对无异常），不是报错来源：无论它来自 qmake、Qt Creator 的 pro 解析器还是 clang 代码模型，只要报的是 .pro/.pri 里的符号不平衡，就先跑体检脚本排除换行/编码/隐藏字符。也适用于「IDE 报错但能编译」「qmake 成功但项目树空」「改了 .pro 后 IDE 行为异常」「同工程内换行/编码不一致」，以及排查 SUBDIRS 子项目结构、.subdir/.file 特例写法、中文注释导致的解析异常。
 agent_created: true
 ---
 
@@ -16,16 +16,48 @@ agent_created: true
 
 先接受这个前提再开始排查。不要因为 `qmake` 成功就断定文件干净。
 
+### 不要先问「这错是谁报的」
+
+**判据是错误形态，不是报错来源。** 只要你面对的是「符号类」报错——`Excess closing brace`、`Unexpected else`、`Extra characters`、`Unexpected token`、括号/引号不平衡——**并且你把报错指的那个符号上上下下看了几遍都觉得没问题**，就该跑本技能的体检脚本。
+
+理由是：这类错误恰恰是「符号本身合法、只是因为换行/编码/隐藏字符被切错位」才产生的。**在这种情形下，报错来源完全不可靠**——同一份文件，`qmake` 能过、Qt Creator 的 pro 解析器报错、clang 代码模型也可能报错，三者都在猜同一个被破坏的字节流。你无法从报错文本反推是谁报的，也没必要：
+
+- 若错在 `.pro`/`.pri` → 本技能的脚本直接命中（换行/编码/隐藏字符/GBK 假括号）
+- 若错在 `.cpp`/`.h`  → 脚本会判定该 `.pro` 干净，再往源码方向查，代价是几十秒
+
+**先跑一遍再分方向，比先猜来源再决定要不要跑更省事。** 猜错的代价是漏诊。
+
+反例（我犯过的）：看到 `Excess closing brace` 就断言「这是 clang 代码模型的错，不是 qmake，不该用这个技能」，直接跳过→漏诊。事后用二进制检索发现 `Excess closing brace` 和 `Unexpected 'else'` 两条字符串**都在 `qmake.exe` 里**，判断是错的。
+
+```bash
+# 报错文本归属可有可无，但可作为定位线索
+strings C:/Qt/**/bin/qmake.exe | grep -i "excess closing"
+```
+
 ## 触发场景
 
 出现以下任一现象时使用本技能：
 
+**A. 符号类报错（最优先，按形态判）**
+
+- 报错为 `Excess closing brace`（多余右花括号）
+- 报错为 `Unexpected else` / `Unexpected 'else'`（else 失去归属）
+- 报错为 `Extra characters after test expression` / `Unexpected token` / `Missing closing parenthesis`
+- **关键特征：把报错指的那个符号上下看几遍，符号本身和配平都没问题**——这正是换行/编码/隐藏字符错位的典型指纹
+- 报错行号指向注释行，或列号落在中文注释中间
+- 同一工程里只有一两个文件报错，其余长得很像的文件都正常
+
+**B. 结构性症状**
+
 - Qt Creator「问题」面板报 `.pro` 语法错误，但项目能正常构建
-- 报错信息为 `Extra characters after test expression` / `Excess closing brace` / `Unexpected else` / `Unexpected token`
 - `qmake` 成功、但项目树只显示根节点、子项目全部消失
-- 报错行号与文件实际内容对不上（第 N 行明明是注释）
 - 刚改过 `.pro`，IDE 行为就异常了
 - 多个 `.pro` 里有的正常有的报错，找不到原因
+
+**C. 明确排除**
+
+- 报错文本明确指向某个**不存在的文件/模块/变量**（如 `Cannot find file: xxx.pro`）→ 是路径问题，不是本技能
+- 报错为 `Permission denied` → 程序占用，不是本技能
 
 ## 第一步：跑体检脚本
 
@@ -37,9 +69,13 @@ python3 scripts/qmake_pro_diag.py <文件或目录>
 
 递归检查目录下所有 `.pro`/`.pri`，输出 BOM、编码、换行统计、隐藏字符、花括号平衡、续行、三重冒号、SUBDIRS 匹配情况。只读，不改任何文件。
 
-需要机器可读结果时加 `--json`。
+**跨文件换行一致性是本脚本最重要的一项检查**（`EOL_CROSS_INCONSISTENT`）。它会把「同工程里多数派是 CRLF、少数文件是 LF」单独列出来——这类文件**自身单文件检查完全干净**（显示 `✓ 未发现可疑点`），只靠逐个文件看是抓不到的。这正是最高频的真因。
 
-脚本报 `HIDDEN_CHAR` / `EOL_MIXED` / `GBK_FAKE_BRACE` / `SUBDIRS_SPECIAL` 时，按下面各节处置。
+脚本默认跳过 `.git`、`.Trash-0`、`$RECYCLE.BIN`、`node_modules`、`build-*` 目录——回收站里的 `.pro` 不参与构建，纳进来会制造假阳性。
+
+需要机器可读结果时加 `--json`（跨文件结果在 `cross_eol` 键下）。
+
+脚本报 `HIDDEN_CHAR` / `EOL_MIXED` / `EOL_CROSS_INCONSISTENT` / `GBK_FAKE_BRACE` / `SUBDIR_SPECIAL` 时，按下面各节处置。
 
 ## 第二步：按优先级逐项排除
 
@@ -50,6 +86,20 @@ python3 scripts/qmake_pro_diag.py <文件或目录>
 **同一工程内 `.pro` 文件换行必须统一。** 混用 CRLF 与 LF 时，按行计数的解析器行号会错位，报错指向错误行。
 
 检查：脚本输出的 `换行(CRLF/LF/CR)` 那一行。逐文件对比，找出「唯独它是 LF」或「唯独它是 CRLF」的那个。
+
+⚠ **最反直觉的陷阱：一个纯 LF 文件，单看它自己完全干净。**
+
+脚本对它逐项检查会全部通过——BOM 无、编码 UTF-8、花括号平衡、无隐藏字符、无混合换行。因为「混合」是指**一个文件里同时有两种换行**，而纯 LF 文件内部是一致的。**病在它和邻居不一样，不在它自己内部。**
+
+所以判定必须做**跨文件对照**，而不是把每个文件单独过一遍：
+
+| 文件 | 磁盘换行 | 单文件检查 | 是否报错 |
+|---|---|---|---|
+| 根 `.pro` | CRLF | ✓ | 正常 |
+| 大多数模块 `.pro` | CRLF | ✓ | 正常 |
+| **少数模块 `.pro`** | **LF** | **✓ 也显示干净** | **报错** |
+
+脚本的 `EOL_CROSS_INCONSISTENT` 就是干这个的。看到它时**不要**当成「只是风格不统一」，那是本次真因。
 
 修复时**只改行尾字节，绝不碰内容**。安全做法：
 
@@ -63,6 +113,18 @@ open(path, "wb").write(out)
 
 **禁止**用文本模式读写（`open(path, "w")`、`io.open(..., newline=...)`）做这类转换——文本模式会做换行翻译，与已有 `\r\n` 叠加会产生 `\r\r\n`；某些写法还会吃掉行尾空白。任何字符级 `replace` 都可能破坏中文注释里的空格。
 
+**转换后必须做三项核对**，缺一项都不算修好：
+
+```bash
+# ① 内容没变：转回 LF 后与备份逐字节相等（不是"看着一样"）
+python -c "a=open(p,'rb').read().replace(b'\r\n',b'\n'); b=open(bak,'rb').read().replace(b'\r\n',b'\n'); print('IDENTICAL' if a==b else 'DIFF')"
+# ② git 认可：w/ 前缀全变成目标类型
+git ls-files --eol <file>
+# ③ 字节数增量 = 行数（每个 LF 加了一个 \r）
+```
+
+第 ③ 项能快速识别「转换悄悄改了内容」：若字节增量 ≠ 行数，说明内容被动过。
+
 检查 git 侧配置是否一致：
 
 ```bash
@@ -71,6 +133,30 @@ git show HEAD:<file> | <检查字节>       # 仓库 blob 里的换行
 ```
 
 若 `.gitattributes` 声明 `*.pro text eol=crlf` 而工作区是 LF，说明文件没被 git 重新 checkout 过，或曾被别的工具写入。转换后提交即可。
+
+#### 转换后 `git diff` 冒出一堆改动？先分清是谁的
+
+换行规范化本身**不应该**产生任何内容改动。但转换后 `git diff` 常常确实会显示若干行变化——那是**转换前就已存在的未提交改动**，不是你弄出来的。别急着回退，用这个判据分清：
+
+```bash
+# 把转换前的备份拷出来，数一下这些行在备份里是否已存在
+grep -c "关键字" <备份文件>
+grep -c "关键字" <当前文件>
+# 数字相同 → 是原有改动，与本次转换无关
+```
+
+实测对照（2026-12-04）：转换后 `View.pro` 显示 `20 insertions`，而备份里同样有 20 行 `Shell/*` 注册项——那批是当天早先未提交的改动。**若当时没做这个核对就回退，会把别人的改动一起毁掉。**
+
+#### 提交信息会骗人，`git ls-files --eol` 不会
+
+实测遇到过：某次提交写的是 `fix(pro): 统一换行为 CRLF`，看似已经修了。但
+
+```bash
+git ls-files --eol View/View.pro
+# i/lf  w/lf  attr/text eol=crlf     ← 工作区仍是 LF
+```
+
+**提交信息声称的「已统一」，与磁盘事实不符。** 判据只认 `git ls-files --eol` 的 `w/` 前缀，不认 commit message，也不认「上次已经修过了」的说法。
 
 ### 2. 编码问题
 
@@ -192,8 +278,12 @@ stat -c '%y' <lib>.dll <src>.cpp     # 库比源码新吗
 | 新代码生效 | 编译通过、进程不崩 | `nm` 查到新符号 + 库时间戳晚于源码 |
 | 换行已统一 | 编辑器显示正常 | 字节统计 `CRLF` 与 `单独LF` 只有一种非零 |
 | 内容未被破坏 | 肉眼看着一样 | 转换前后「转回 LF 后逐字节相等」断言通过 |
+| **符号类报错该不该跑本技能** | **从报错文本推测是谁报的**（clang / qmake / IDE） | **看形态**：符号类报错 + 肉眼核对符号正常 → 直接跑脚本；来源不作为判据 |
+| 报错文件是否干净 | 「符号看着是配平的」 | 字节级：换行统一 + 无 BOM + 无隐藏字符 + 花括号非注释行平衡 |
 
 **通用规则：先证明检测手段能抓到已知错误，再用它判定文件干净。** 用 `qmake` 验证 `.pro` 语法就违反了这条——它对 IDE 报的那类错误完全不敏感，返回 0 毫无信息量。
+
+**第二条通用规则：判据要选可观测的形态，不要选需要推理的来源。** 「这错是谁报的」需要你去猜解析器实现，猜错就漏诊；「这个符号看着对不对」是一眼可观测的。**形态可直接判，来源不能。**
 
 ## 修改 .pro 的纪律
 

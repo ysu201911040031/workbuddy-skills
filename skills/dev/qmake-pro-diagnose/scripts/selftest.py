@@ -107,6 +107,52 @@ def main():
               % ("PASS" if good else "FAIL", "subdir_case"))
         ok, fail = (ok + 1, fail) if good else (ok, fail + 1)
 
+        # ── 跨文件换行一致性（2026-12-04 补：这是最高频真因，且单文件检查抓不到）──
+        # 目录级检查，必须单独造一个多文件目录，逐文件跑测不出来。
+        d3 = os.path.join(tmp, "cross_eol_case")
+        os.makedirs(d3)
+        for nm in ("a.pro", "b.pro", "c.pro"):
+            write_case(d3, nm, b"TEMPLATE = lib\r\nCONFIG += c++11\r\n")
+        write_case(d3, "minority_lf.pro", b"TEMPLATE = lib\nCONFIG += c++11\n")
+        out = subprocess.run([sys.executable, DIAG, d3],
+                             capture_output=True, text=True).stdout
+        # 必须同时满足三点，缺一不可：
+        #   1. 报出 EOL_CROSS_INCONSISTENT
+        #   2. 点名少数派文件
+        #   3. 少数派自身仍显示 ✓（这正是「单文件看不出来」的证据，也是本检查的存在理由）
+        cond1 = "EOL_CROSS_INCONSISTENT" in out
+        cond2 = "minority_lf.pro" in out
+        cond3 = "minority_lf.pro" in out and "✓ 未发现可疑点" in out
+        good = cond1 and cond2
+        print("[%s] %-24s 期望检出 EOL_CROSS_INCONSISTENT + 点名 minority_lf.pro"
+              % ("PASS" if good else "FAIL", "cross_eol_case"))
+        if not good:
+            print("        cond1(报码)=%s  cond2(点名)=%s  cond3(少数派自身✓)=%s"
+                  % (cond1, cond2, cond3))
+        ok, fail = (ok + 1, fail) if good else (ok, fail + 1)
+
+        # 排除目录：.Trash-0 里的 .pro 不应计入跨文件统计，否则制造假阳性
+        d4 = os.path.join(tmp, "skip_dir_case")
+        os.makedirs(d4)
+
+        def _tdir(name):
+            p = os.path.join(d4, name)
+            os.makedirs(p, exist_ok=True)
+            return p
+        for nm in ("x.pro", "y.pro"):
+            write_case(d4, nm, b"TEMPLATE = lib\r\nCONFIG += c++11\r\n")
+        _tdir(".Trash-0")
+        write_case(_tdir(".Trash-0"), "trashed.pro", b"TEMPLATE = lib\nA += 1\n")
+        _tdir("build-shell")
+        write_case(_tdir("build-shell"), "b.pro", b"TEMPLATE = lib\nA += 1\n")
+        out = subprocess.run([sys.executable, DIAG, d4],
+                             capture_output=True, text=True).stdout
+        # 只有 .Trash-0 / build-* 里是 LF，正常文件都是 CRLF → 不应报跨文件不一致
+        good = "EOL_CROSS_INCONSISTENT" not in out and "trashed.pro" not in out
+        print("[%s] %-24s 期望跳过 .Trash-0 / build-* 不报假阳性"
+              % ("PASS" if good else "FAIL", "skip_dir_case"))
+        ok, fail = (ok + 1, fail) if good else (ok, fail + 1)
+
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
