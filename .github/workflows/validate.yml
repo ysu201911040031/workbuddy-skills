@@ -1,0 +1,43 @@
+name: validate
+
+# 每次推送和 PR 都跑一次准入校验。
+# 目的不是「走流程」，而是把「推错类别」「忘记脱敏」这两类错误挡在合并之前——
+# 这两种错误一旦进了公开仓库，撤回也留着历史记录。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 准入校验（分类 / 字段 / 脱敏 / 文件卫生）
+        run: python tooling/check.py
+
+      - name: 校验 SHA256SUMS（若有）
+        run: |
+          # 注意：不要用 find -exec 收集目录，环境大时会 exec() 失败，
+          # 循环体变空转，反而假通过。管道 + sed 更稳。
+          dirs=$(find skills -name SHA256SUMS | sed 's|/SHA256SUMS$||' | sort -u)
+          if [ -z "$dirs" ]; then
+            echo "没有 SHA256SUMS，跳过"
+            exit 0
+          fi
+          fail=0
+          while IFS= read -r d; do
+            [ -z "$d" ] && continue
+            echo "::group::$d"
+            ( cd "$d" && sha256sum -c SHA256SUMS ) || fail=1
+            echo "::endgroup::"
+          done <<< "$dirs"
+          [ "$fail" -eq 0 ] && echo "全部校验通过" || echo "存在校验失败"
+          exit $fail

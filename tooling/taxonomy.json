@@ -1,0 +1,22 @@
+{
+  "dev": {
+    "qmake-pro-diagnose": ["qt", "qmake", "cpp", "debug"],
+    "qt-multiagent-orchestrator": ["qt", "cpp", "qmake", "agents"],
+    "everything-search": ["windows", "filesystem", "search"]
+  },
+  "ai": {
+    "agent-team-orchestration": ["agents", "orchestration", "multi-agent"],
+    "dsh-deepagents": ["agents", "dsh", "automation"],
+    "dsh-web-bridge": ["agents", "dsh", "browser"],
+    "local-rag-kb": ["rag", "retrieval", "zero-dep"],
+    "token-dashboard": ["tokens", "analytics", "observability"],
+    "token-usage-ledger": ["tokens", "audit", "cost"],
+    "ultra-mode": ["methodology", "reasoning", "high-risk"]
+  },
+  "work": {
+    "gongwen-gbt9704": ["gongwen", "docx", "gb-t-9704", "office"]
+  },
+  "design": {},
+  "life": {},
+  "manage": {}
+}
