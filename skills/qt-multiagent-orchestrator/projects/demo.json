@@ -1,0 +1,39 @@
+{
+  "project": "<PROJECT_ROOT>",
+  "build_dir": "DemoApp/DemoApp",
+  "build_cmd": "\"C:/Qt/Qt5.12.12/5.12.12/mingw73_64/bin/qmake.exe\" demo.pro && \"C:/Qt/Qt5.12.12/Tools/mingw730_64/bin/mingw32-make.exe\" -j4",
+  "verify_cmd": "bash checks/verify-rules.sh",
+  "ignore": [
+    "build",
+    "build-*",
+    ".git",
+    "__pycache__",
+    ".venv",
+    "*.zip",
+    "*.tar",
+    "Bin*",
+    "_backup",
+    "_run",
+    ".ua",
+    "产物",
+    "_*.py",
+    "*.png",
+    "*.dmp"
+  ],
+  "role_map": {
+    "architect": null,
+    "core": [
+      "DemoApp/DemoApp/DataProcess",
+      "DemoApp/DemoApp/Communication",
+      "DemoApp/DemoApp/Peripheral"
+    ],
+    "ui": [
+      "DemoApp/DemoApp/View",
+      "DemoApp/DemoApp/Draw"
+    ],
+    "test": [
+      "checks"
+    ]
+  },
+  "extra_prompt": "这是一个 Qt 桌面应用（Qt 5.12，模块化的 subdirs 工程，Windows 副本在 DemoApp/DemoApp，另有国产化操作系统侧）。项目根有 AGENTS.md 与 docs/ai-ref/ 18 篇参考，涉及寄存器/协议/界面的硬约束必须先读对应文档；源码是嵌套独立 git 仓库；构建只允许在 DemoApp/DemoApp 里跑 qmake；验收优先用 checks/verify-rules.sh。"
+}

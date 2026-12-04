@@ -1,0 +1,32 @@
+# 本地配置与隐私文件，不要提交
+.config.json
+.credentials*
+*.key
+*.pem
+.env
+.env.*
+
+# 运行时产物
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.log
+runs/
+out/
+build/
+
+# 索引与数据（local-rag-kb 会在运行时生成）
+index/
+*.faiss
+*.npz
+*.pkl
+
+# 大体积第三方二进制（es.exe 等请自行下载）
+*.exe
+*.dll
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+desktop.ini

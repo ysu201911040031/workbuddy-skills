@@ -1,0 +1,13 @@
+{
+  "_说明": "路径与默认值集中在这里，换机器/换项目只改本文件。",
+  "dsh_parallel_dir": "<HOME>/WorkBuddy/spaces/<workspace-id>/dsh-parallel",
+  "python_314": "<HOME>/.workbuddy/binaries/python/versions/3.14.3/python.exe",
+  "deepagents_venv_python": "<VENV_DIR>/Scripts/python.exe",
+  "ark_base_url": "https://ark.cn-beijing.volces.com/api/v3",
+  "ark_model": "deepseek-v4-1-flash-261017",
+  "bridge_url": "http://127.0.0.1:54200/",
+  "default_lanes": 1,
+  "default_timeout_min": 40,
+  "default_repo": "<PROJECT_ROOT>",
+  "_会话纪律": "不提供默认 session。每次必须显式传 --session，不允许靠猜或按 mtime 认领。"
+}

@@ -1,0 +1,11 @@
+# 这些文件按字节校验（SHA256SUMS），换行符一旦被转换，校验立刻失效
+SHA256SUMS    -text
+*.md          text eol=lf
+*.py          text eol=lf
+*.json        text eol=lf
+*.sh          text eol=lf
+*.mjs         text eol=lf
+
+# Windows 批处理/PowerShell 保持原样，避免 CRLF 被改写
+*.cmd         -text
+*.ps1         text eol=crlf
