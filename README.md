@@ -36,12 +36,20 @@ skills/
 | Skill | 一句话 | tags |
 |---|---|---|
 | [agent-team-orchestration](skills/ai/agent-team-orchestration/) | 把任务切成可独立验收的碎片，分给工具边界不重叠的角色 | `agents` `orchestration` `multi-agent` |
+| [agent-team-orchestration-noscript](skills/ai/agent-team-orchestration-noscript/) | 15 身份四档分组加载的纯文本无脚本版 | `agents` `orchestration` `multi-agent` `zero-script` |
+| [astra-methodology](skills/ai/astra-methodology/) | 证据冲突与跨版本研读的方法论，含可证伪验收 | `methodology` `evidence` `reasoning` `research` `verification` |
 | [dsh-deepagents](skills/ai/dsh-deepagents/) | deepagents 当大脑、DSH 当手，自动派单与回收 | `agents` `dsh` `automation` |
 | [dsh-web-bridge](skills/ai/dsh-web-bridge/) | 从任意会话接管桌面上的 Harness 网页，附派单审核方法论 | `agents` `dsh` `browser` |
+| [lion-rabbit-full-effort](skills/ai/lion-rabbit-full-effort/) | 小事也不降标准，交付前必留验证依据 | `mindset` `full-effort` `quality` `attitude` `agent` |
 | [local-rag-kb](skills/ai/local-rag-kb/) | 零依赖本地 RAG（BM25+LSA），含「删块必失败」验收器 | `rag` `retrieval` `zero-dep` |
+| [local-rag-kb-noscript](skills/ai/local-rag-kb-noscript/) | 零解释器 RAG：分节语料 + grep 检索 | `rag` `retrieval` `zero-dep` `zero-script` |
+| [multi-agent-orchestrator](skills/ai/multi-agent-orchestrator/) | 多智能体协作主控，动态派活与逐项验收 | `agents` `orchestration` `multi-agent` `delegation` `verification` |
+| [skill-authoring](skills/ai/skill-authoring/) | 从零写 Skill 或修「写了不好用」的技能 | `skill` `authoring` `methodology` `evaluation` |
+| [skill-ops](skills/ai/skill-ops/) | 技能库审计、删留与触发冲突诊断 | `skill` `audit` `maintenance` `operations` |
 | [token-dashboard](skills/ai/token-dashboard/) | token 用量变成单文件离线看板 | `tokens` `analytics` `observability` |
 | [token-usage-ledger](skills/ai/token-usage-ledger/) | 只读真值地统计每次对话的 token | `tokens` `audit` `cost` |
 | [ultra-mode](skills/ai/ultra-mode/) | 高风险任务里把「成本」从决策函数里删掉 | `methodology` `reasoning` `high-risk` |
+| [wish-liberator](skills/ai/wish-liberator/) | 改写原需求为许愿式需求，单轮只选一个主旋钮 | `requirements` `orchestration` `agents` `evaluation` |
 
 ### work · 文档产出
 

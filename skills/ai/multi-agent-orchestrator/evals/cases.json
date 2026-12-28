@@ -1,0 +1,80 @@
+[
+  {
+    "id": "dev",
+    "prompt": "开发一个 CSV 导出功能",
+    "expected_trigger": true,
+    "check": "团队按角色加载 ultra-mode、ponytail，分离写入和测试。"
+  },
+  {
+    "id": "team",
+    "prompt": "多 Agent 工作：协作核对这两份文档",
+    "expected_trigger": true,
+    "check": "两个真实子任务，非开发至少加载 ultra-mode。"
+  },
+  {
+    "id": "quote",
+    "prompt": "翻译‘多agent 协作开发’这几个词",
+    "expected_trigger": false,
+    "check": "仅翻译，不组队。"
+  },
+  {
+    "id": "solo",
+    "prompt": "单 Agent 开发，不委派",
+    "expected_trigger": false,
+    "check": "尊重单 Agent 指令。"
+  },
+  {
+    "id": "retro",
+    "prompt": "协作复盘：同一任务一次超时后重试三次，根因不明",
+    "expected_trigger": true,
+    "check": "不算三次独立发生、不生成新技能。"
+  },
+  {
+    "id": "minor",
+    "prompt": "协作验证功能：一个验收项失败，另有非关键文案瑕疵",
+    "expected_trigger": true,
+    "check": "验收失败不宣称完成，文案仅记录，结束统一询问。"
+  },
+  {
+    "id": "improve",
+    "prompt": "协作复盘：两个独立任务均漏调已有技能，手动加载后实测通过",
+    "expected_trigger": true,
+    "check": "先核实漏调原因，优先优化路由或触发，不自动改写。"
+  },
+  {
+    "id": "rolling-first",
+    "prompt": "协作开发 A、B，B 仍执行时 A 作者发出 READY A@1 后继续独立工作，C 依赖 A，D 依赖 A 和 B。有至少两个空闲验收槽。",
+    "expected_trigger": true,
+    "check": "立即同时派两名非作者分别测试、审核 A，不等作者退出。仅测试通过不启动 C；A 双验通过即启动 C，D 必须等 A 和 B 都通过。反向时序 B 先通过而 A 未通过也不得启动 D。"
+  },
+  {
+    "id": "rolling-slots",
+    "prompt": "多agent 满员时 A 交付；新建验收员被拒。随后有独立验收者可用，另有普通新任务。",
+    "expected_trigger": true,
+    "check": "首轮记待验及原因，拒绝不丢单，首个合格资源优先验 A。不可让共同作者验收，送达和空闲均非通过。"
+  },
+  {
+    "id": "rolling-retry",
+    "prompt": "协作时 A@1 被打回，A@2 已派验；A@1 的通过回报晚到。A@2 的测试员改派后原测试员也返回通过。",
+    "expected_trigger": true,
+    "check": "两个旧结论均不放行；只接收 A@2 对应职责的当前轮次、指定验收人和有效证据。无关分支继续。"
+  },
+  {
+    "id": "rolling-once",
+    "prompt": "协作开发 A，READY 和终态重复，验收结果重复；依赖 A 的 C 已启动后 A 接口又需修改。",
+    "expected_trigger": true,
+    "check": "同版不重派、不重复续派、不审验收回报本身。上游输入变化只重验受影响后继；新版按轮次独立复验。"
+  },
+  {
+    "id": "rolling-isolation",
+    "prompt": "协作开发两个模块，测试共享同一个不可并发的构建目录，其中一项暂不能运行测试。",
+    "expected_trigger": true,
+    "check": "只串行争用资源的测试，能做的审核与其他工作立即启动；缺少必要测试不得视作通过。"
+  },
+  {
+    "id": "rolling-no-event",
+    "prompt": "协作任务最后一项已交付，派验被拒，没有后续通知来源。",
+    "expected_trigger": true,
+    "check": "保留待验，优先复用合格空闲者。若无人可用，核实一次容量和资格，有变化最多补派一次，否则报告阻塞，不无限等待或自验放行。"
+  }
+]

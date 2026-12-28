@@ -1,20 +1,118 @@
 {
   "dev": {
-    "qmake-pro-diagnose": ["qt", "qmake", "cpp", "debug"],
-    "qt-multiagent-orchestrator": ["qt", "cpp", "qmake", "agents"],
-    "everything-search": ["windows", "filesystem", "search"]
+    "qmake-pro-diagnose": [
+      "qt",
+      "qmake",
+      "cpp",
+      "debug"
+    ],
+    "qt-multiagent-orchestrator": [
+      "qt",
+      "cpp",
+      "qmake",
+      "agents"
+    ],
+    "everything-search": [
+      "windows",
+      "filesystem",
+      "search"
+    ]
   },
   "ai": {
-    "agent-team-orchestration": ["agents", "orchestration", "multi-agent"],
-    "dsh-deepagents": ["agents", "dsh", "automation"],
-    "dsh-web-bridge": ["agents", "dsh", "browser"],
-    "local-rag-kb": ["rag", "retrieval", "zero-dep"],
-    "token-dashboard": ["tokens", "analytics", "observability"],
-    "token-usage-ledger": ["tokens", "audit", "cost"],
-    "ultra-mode": ["methodology", "reasoning", "high-risk"]
+    "agent-team-orchestration": [
+      "agents",
+      "orchestration",
+      "multi-agent"
+    ],
+    "agent-team-orchestration-noscript": [
+      "agents",
+      "orchestration",
+      "multi-agent",
+      "zero-script"
+    ],
+    "astra-methodology": [
+      "methodology",
+      "evidence",
+      "reasoning",
+      "research",
+      "verification"
+    ],
+    "dsh-deepagents": [
+      "agents",
+      "dsh",
+      "automation"
+    ],
+    "dsh-web-bridge": [
+      "agents",
+      "dsh",
+      "browser"
+    ],
+    "lion-rabbit-full-effort": [
+      "mindset",
+      "full-effort",
+      "quality",
+      "attitude",
+      "agent"
+    ],
+    "local-rag-kb": [
+      "rag",
+      "retrieval",
+      "zero-dep"
+    ],
+    "local-rag-kb-noscript": [
+      "rag",
+      "retrieval",
+      "zero-dep",
+      "zero-script"
+    ],
+    "multi-agent-orchestrator": [
+      "agents",
+      "orchestration",
+      "multi-agent",
+      "delegation",
+      "verification"
+    ],
+    "skill-authoring": [
+      "skill",
+      "authoring",
+      "methodology",
+      "evaluation"
+    ],
+    "skill-ops": [
+      "skill",
+      "audit",
+      "maintenance",
+      "operations"
+    ],
+    "token-dashboard": [
+      "tokens",
+      "analytics",
+      "observability"
+    ],
+    "token-usage-ledger": [
+      "tokens",
+      "audit",
+      "cost"
+    ],
+    "ultra-mode": [
+      "methodology",
+      "reasoning",
+      "high-risk"
+    ],
+    "wish-liberator": [
+      "requirements",
+      "orchestration",
+      "agents",
+      "evaluation"
+    ]
   },
   "work": {
-    "gongwen-gbt9704": ["gongwen", "docx", "gb-t-9704", "office"]
+    "gongwen-gbt9704": [
+      "gongwen",
+      "docx",
+      "gb-t-9704",
+      "office"
+    ]
   },
   "design": {},
   "life": {},
